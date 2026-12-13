@@ -59,15 +59,11 @@ def evaluate_and_release_itc(purchase_invoice_name):
     if pi.docstatus != 1 or getattr(pi, "itc_release_je", None):
         return getattr(pi, "itc_release_je", None)
 
-    passed = all([
-        getattr(pi, "handover_verified_by_stores_logistics", 0) == 1,
-        getattr(pi, "invoice_received_by_buyer", 0) == 1,
-        getattr(pi, "supplier_gstin_status_snapshot", "") == "Active",
-        getattr(pi, "gstr2b_match_status", "") == "Matched",
-        getattr(pi, "sec38_restricted", 0) == 0,
-        getattr(pi, "supplier_gstr3b_filed", 0) == 1,
-    ])
-    if not passed:
+    from gst_india_app.services.statutory_category_rules import evaluate_all_7_itc_conditions
+    eval_res = evaluate_all_7_itc_conditions(pi)
+    if not eval_res["eligible"]:
+        if frappe.db.has_column("Purchase Invoice", "buyer_itc_claim_status"):
+            frappe.db.set_value("Purchase Invoice", pi.name, "buyer_itc_claim_status", "Deferred / Blocked: " + "; ".join(eval_res["reasons"][:2]))
         return None
 
     comp = frappe.get_doc("Company", pi.company)

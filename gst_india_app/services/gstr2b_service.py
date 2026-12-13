@@ -47,7 +47,8 @@ def reconcile_gstr2b_and_3b(company, return_period):
         erp_invs = frappe.db.sql("""
             SELECT pi.name, pi.bill_no, pi.grand_total FROM `tabPurchase Invoice` pi
             JOIN `tabSupplier` s ON pi.supplier = s.name
-            WHERE pi.company = %s AND pi.docstatus = 1 AND s.tax_id = %s
+            LEFT JOIN `tabAddress` a ON pi.supplier_address = a.name
+            WHERE pi.company = %s AND pi.docstatus = 1 AND COALESCE(NULLIF(a.gstin, ''), s.tax_id) = %s
         """, (company, supplier_gstin), as_dict=True)
         erp_map = {_normalize_inv_no(i.bill_no): i for i in erp_invs}
 
@@ -57,6 +58,9 @@ def reconcile_gstr2b_and_3b(company, return_period):
             if matched:
                 status = "Matched" if abs(flt(matched.grand_total) - portal_val) <= 2.0 else "Mismatch"
                 frappe.db.set_value("Purchase Invoice", matched.name, {"gstr2b_match_status": status, "supplier_gstr3b_filed": 1 if gstr3b_filed else 0})
+                if status == "Matched" and gstr3b_filed:
+                    from gst_india_app.services.cross_domain_itc import evaluate_and_release_itc
+                    evaluate_and_release_itc(matched.name)
             else:
                 status = "Not in Books"
             results.append({"supplier_gstin": supplier_gstin, "invoice_no": inv_no, "portal_amount": portal_val, "gstr3b_filed": gstr3b_filed, "erp_invoice": matched.name if matched else None, "status": status})
