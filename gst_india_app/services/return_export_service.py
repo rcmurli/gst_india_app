@@ -3,14 +3,14 @@ from frappe.utils import flt
 
 @frappe.whitelist()
 def generate_gst_return_summary(company, from_date, to_date):
-    """Generates GSTR-1 Outward, GSTR-2B/3B ITC (Eligible vs Deferred/Blocked), and GSTR-8 TCS summaries."""
     comp_gstin = frappe.db.get_value("Company", company, "tax_id") or ""
+    has_pos = frappe.db.has_column("Sales Invoice", "place_of_supply_code")
+    pos_expr = "COALESCE(si.place_of_supply_code, a.gst_state_code, '')" if has_pos else "COALESCE(a.gst_state_code, '')"
 
-    # 1. GSTR-1 Outward Supplies
-    sales = frappe.db.sql("""
+    sales = frappe.db.sql(f"""
         SELECT si.name, si.posting_date, si.customer, si.net_total, si.total_taxes_and_charges, si.grand_total,
                COALESCE(NULLIF(a.gstin, ''), c.tax_id, '') AS recipient_gstin,
-               COALESCE(si.place_of_supply_code, a.gst_state_code, '') AS pos
+               {pos_expr} AS pos
         FROM `tabSales Invoice` si
         LEFT JOIN `tabCustomer` c ON si.customer = c.name
         LEFT JOIN `tabAddress` a ON si.customer_address = a.name
@@ -21,12 +21,14 @@ def generate_gst_return_summary(company, from_date, to_date):
     b2b_sales = [s for s in sales if len(s.recipient_gstin) == 15]
     b2c_sales = [s for s in sales if len(s.recipient_gstin) != 15]
 
-    # 2. GSTR-2B / 3B Inward ITC Breakdown
-    purchases = frappe.db.sql("""
+    itc_col = "COALESCE(pi.buyer_itc_claim_status, 'Pending Evaluation')" if frappe.db.has_column("Purchase Invoice", "buyer_itc_claim_status") else "'Pending Evaluation'"
+    g2b_col = "COALESCE(pi.gstr2b_match_status, 'Unmatched')" if frappe.db.has_column("Purchase Invoice", "gstr2b_match_status") else "'Unmatched'"
+
+    purchases = frappe.db.sql(f"""
         SELECT pi.name, pi.bill_no, pi.posting_date, pi.supplier, pi.net_total, pi.total_taxes_and_charges,
                COALESCE(NULLIF(a.gstin, ''), s.tax_id, '') AS supplier_gstin,
-               COALESCE(pi.buyer_itc_claim_status, 'Pending Evaluation') AS itc_status,
-               COALESCE(pi.gstr2b_match_status, 'Unmatched') AS gstr2b_status
+               {itc_col} AS itc_status,
+               {g2b_col} AS gstr2b_status
         FROM `tabPurchase Invoice` pi
         LEFT JOIN `tabSupplier` s ON pi.supplier = s.name
         LEFT JOIN `tabAddress` a ON pi.supplier_address = a.name
@@ -37,7 +39,6 @@ def generate_gst_return_summary(company, from_date, to_date):
     eligible_itc = sum(flt(p.total_taxes_and_charges) for p in purchases if p.itc_status == "Eligible to Claim")
     deferred_itc = sum(flt(p.total_taxes_and_charges) for p in purchases if p.itc_status != "Eligible to Claim")
 
-    # 3. GSTR-8 TCS Receivable (Section 52 E-Commerce Ledger)
     abbr = frappe.get_cached_value("Company", company, "abbr")
     tcs_acc = f"TCS Receivable - GSTR-8 - {abbr}"
     tcs_entries = []
