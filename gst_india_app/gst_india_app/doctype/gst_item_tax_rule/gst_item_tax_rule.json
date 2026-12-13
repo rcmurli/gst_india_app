@@ -1,0 +1,37 @@
+{
+ "actions": [],
+ "autoname": "format:GSTRULE-{YYYY}-{#####}",
+ "creation": "2026-11-30 21:39:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "item_code",
+  "hsn_code",
+  "gst_category",
+  "rate_rule",
+  "itc_eligibility",
+  "gst_rate",
+  "effective_from",
+  "is_active"
+ ],
+ "fields": [
+  {"fieldname": "item_code", "fieldtype": "Link", "in_list_view": 1, "label": "Item", "options": "Item", "reqd": 1},
+  {"fieldname": "hsn_code", "fieldtype": "Data", "in_list_view": 1, "label": "HSN / SAC Code (Up to 10 Digits)", "length": 12, "reqd": 1},
+  {"fieldname": "gst_category", "fieldtype": "Select", "in_list_view": 1, "label": "GST Category", "options": "Taxable\nExempt / Nil-Rated\nZero-Rated (SEZ/Export)\nRCM Supply\nComposition (No ITC)\nReal Estate Concessional (1%/5%)", "reqd": 1},
+  {"fieldname": "rate_rule", "fieldtype": "Select", "in_list_view": 1, "label": "Rate Rule", "options": "Standard Rate\nComposite Supply (Principal Rate)\nMixed Supply (Highest Rate)\nConcessional Notification\nExempt Notification", "reqd": 1},
+  {"fieldname": "itc_eligibility", "fieldtype": "Select", "in_list_view": 1, "label": "ITC Eligibility", "options": "Eligible (Inputs / Input Services)\nEligible (Capital Goods)\nIneligible - Sec 17(5) Blocked Credit\nIneligible - Composition / Exempt\nIneligible - Real Estate 1%/5% Scheme\nRCM Self-Invoice Eligible", "reqd": 1},
+  {"fieldname": "gst_rate", "fieldtype": "Float", "in_list_view": 1, "label": "GST Rate (%)", "reqd": 1},
+  {"fieldname": "effective_from", "fieldtype": "Date", "in_list_view": 1, "label": "Effective From", "default": "Today", "reqd": 1},
+  {"fieldname": "is_active", "fieldtype": "Check", "label": "Is Active", "default": "1"}
+ ],
+ "links": [],
+ "modified": "2026-11-30 21:39:00.000000",
+ "modified_by": "Administrator",
+ "module": "Gst India App",
+ "name": "GST Item Tax Rule",
+ "owner": "Administrator",
+ "permissions": [{"create": 1, "delete": 0, "email": 1, "export": 1, "print": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1}, {"create": 1, "read": 1, "role": "Accounts Manager", "write": 1}],
+ "sort_field": "effective_from",
+ "sort_order": "DESC",
+ "states": []
+}
