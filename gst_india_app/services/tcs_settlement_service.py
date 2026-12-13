@@ -31,7 +31,7 @@ def record_marketplace_tcs_settlement(
     gross_taxable_value,
     gross_settled_amount,
     seller_fee_amount=0.0,
-    tcs_rate=1.0,
+    tcs_rate=0.5,
     customer=None,
     bank_account=None,
     clearing_account=None,
